@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Technician Tracker{% endblock %}
+
+{% block content %}
+<div class="header">
+    <h1>📊 Dashboard</h1>
+    <p>Στατιστικά και αναφορές εργασίας</p>
+</div>
+
+<div class="nav-buttons">
+    <a href="/" style="color: white; padding: 10px; background: #6c757d; border-radius: 8px; text-decoration: none;">← Αρχική</a>
+</div>
+
+<div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+    <div class="form-group">
+        <label for="filterTechnician">🔍 Φιλτράρισμα ανά Τεχνικό:</label>
+        <select id="filterTechnician">
+            <option value="">-- Όλοι --</option>
+            {% for tech in technicians %}
+            <option value="{{ tech }}">{{ tech }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+        <div class="form-group">
+            <label for="startDate">📅 Από:</label>
+            <input type="date" id="startDate">
+        </div>
+        <div class="form-group">
+            <label for="endDate">📅 Έως:</label>
+            <input type="date" id="endDate">
+        </div>
+    </div>
+
+    <button onclick="applyFilters()" style="margin-top: 10px;">🔍 Αναζήτηση</button>
+</div>
+
+<div id="statsContainer" class="stats-grid">
+    <div class="stat-card">
+        <h3>Συνολικές Εργασίες</h3>
+        <div class="value" id="totalBuilds">-</div>
+    </div>
+    <div class="stat-card">
+        <h3>Συνολικές Ώρες</h3>
+        <div class="value" id="totalHours">-</div>
+    </div>
+</div>
+
+<h2 style="margin-top: 30px; margin-bottom: 15px; color: #333; font-size: 18px;">📋 Λεπτομέρειες Εργασιών</h2>
+<div class="builds-list" id="buildsList">
+    <p style="text-align: center; color: #999;">Φόρτωση...</p>
+</div>
+
+<script>
+    // Set default dates (current month)
+    const today = new Date();
+    const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+
+    document.getElementById('startDate').valueAsDate = firstDay;
+    document.getElementById('endDate').valueAsDate = today;
+
+    async function loadStats() {
+        try {
+            const response = await fetch('/api/stats');
+            const stats = await response.json();
+
+            if (Array.isArray(stats) && stats.length > 0) {
+                const totalBuilds = stats.reduce((sum, s) => sum + s.total_builds, 0);
+                const totalHours = stats.reduce((sum, s) => sum + s.total_hours, 0);
+
+                document.getElementById('totalBuilds').textContent = totalBuilds;
+                document.getElementById('totalHours').textContent = totalHours.toFixed(1);
+            } else {
+                document.getElementById('totalBuilds').textContent = '0';
+                document.getElementById('totalHours').textContent = '0';
+            }
+        } catch (error) {
+            console.error('Error loading stats:', error);
+        }
+    }
+
+    async function loadBuilds() {
+        try {
+            const technician = document.getElementById('filterTechnician').value;
+            const startDate = document.getElementById('startDate').value;
+            const endDate = document.getElementById('endDate').value;
+
+            let url = '/api/builds?';
+            if (technician) url += `technician=${encodeURIComponent(technician)}&`;
+            if (startDate) url += `start_date=${startDate}&`;
+            if (endDate) url += `end_date=${endDate}&`;
+
+            const response = await fetch(url);
+            const builds = await response.json();
+
+            const buildsList = document.getElementById('buildsList');
+            if (builds.length === 0) {
+                buildsList.innerHTML = '<p style="text-align: center; color: #999;">Δεν υπάρχουν εργασίες</p>';
+                return;
+            }
+
+            buildsList.innerHTML = builds.map(build => `
+                <div class="build-item">
+                    <h4>${build.order_id} - ${build.technician}</h4>
+                    <p><strong>Περιγραφή:</strong> ${escapeHtml(build.description)}</p>
+                    <p><strong>Ώρες:</strong> ${build.hours}h</p>
+                    ${build.notes ? `<p><strong>Σημειώσεις:</strong> ${escapeHtml(build.notes)}</p>` : ''}
+                    <p class="date">📅 ${build.date}</p>
+                </div>
+            `).join('');
+        } catch (error) {
+            console.error('Error loading builds:', error);
+            document.getElementById('buildsList').innerHTML = '<p style="color: red;">Σφάλμα φόρτωσης</p>';
+        }
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    function applyFilters() {
+        loadStats();
+        loadBuilds();
+    }
+
+    // Initial load
+    loadStats();
+    loadBuilds();
+
+    // Load when filter changes
+    document.getElementById('filterTechnician').addEventListener('change', applyFilters);
+</script>
+{% endblock %}

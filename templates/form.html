@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}Νέα Φόρμα - Technician Tracker{% endblock %}
+
+{% block content %}
+<div class="header">
+    <h1>📝 Νέα Εργασία</h1>
+    <p>Συμπληρώστε τα στοιχεία του υπολογιστή που ολοκληρώσατε</p>
+</div>
+
+<div class="nav-buttons">
+    <a href="/" style="color: white; padding: 10px; background: #6c757d; border-radius: 8px; text-decoration: none;">← Αρχική</a>
+</div>
+
+<div class="success-message" id="successMessage">
+    ✅ Η φόρμα υποβλήθηκε επιτυχώς!
+</div>
+
+<div class="error-message" id="errorMessage">
+    ❌ Σφάλμα: <span id="errorText"></span>
+</div>
+
+<form id="buildForm">
+    <div class="form-group">
+        <label for="technician">👤 Όνομα Τεχνικού *</label>
+        <select id="technician" name="technician" required>
+            <option value="">-- Επιλέξτε --</option>
+            {% for tech in technicians %}
+            <option value="{{ tech }}">{{ tech }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label for="date">📅 Ημερομηνία *</label>
+        <input type="date" id="date" name="date" required>
+    </div>
+
+    <div class="form-group">
+        <label for="order_id">🏷️ Αριθμός Παραγγελίας *</label>
+        <input type="text" id="order_id" name="order_id" placeholder="π.χ. PRAXI-2026-001" required>
+    </div>
+
+    <div class="form-group">
+        <label for="description">🖥️ Περιγραφή PC / Εξαρτήματα *</label>
+        <textarea id="description" name="description" placeholder="Γράψτε τι εξαρτήματα χρησιμοποιήσατε..." required></textarea>
+    </div>
+
+    <div class="form-group">
+        <label for="hours">⏱️ Ώρες Εργασίας *</label>
+        <input type="number" id="hours" name="hours" placeholder="π.χ. 2.5" step="0.5" min="0" required>
+    </div>
+
+    <div class="form-group">
+        <label for="notes">📝 Παρατηρήσεις / Σημειώσεις</label>
+        <textarea id="notes" name="notes" placeholder="Προβλήματα, ειδικά σημεία, κλπ..."></textarea>
+    </div>
+
+    <button type="submit">✅ Υποβολή</button>
+</form>
+
+<script>
+    // Set today's date as default
+    document.getElementById('date').valueAsDate = new Date();
+
+    document.getElementById('buildForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const formData = {
+            technician: document.getElementById('technician').value,
+            date: document.getElementById('date').value,
+            order_id: document.getElementById('order_id').value,
+            description: document.getElementById('description').value,
+            hours: document.getElementById('hours').value,
+            notes: document.getElementById('notes').value
+        };
+
+        try {
+            const response = await fetch('/api/submit', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(formData)
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                document.getElementById('successMessage').style.display = 'block';
+                document.getElementById('buildForm').reset();
+                document.getElementById('date').valueAsDate = new Date();
+
+                setTimeout(() => {
+                    document.getElementById('successMessage').style.display = 'none';
+                }, 3000);
+            } else {
+                document.getElementById('errorText').textContent = result.error || 'Άγνωστο σφάλμα';
+                document.getElementById('errorMessage').style.display = 'block';
+            }
+        } catch (error) {
+            document.getElementById('errorText').textContent = error.message;
+            document.getElementById('errorMessage').style.display = 'block';
+        }
+    });
+</script>
+{% endblock %}

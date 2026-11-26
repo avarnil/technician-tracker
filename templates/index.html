@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}Αρχική - Technician Tracker{% endblock %}
+
+{% block content %}
+<div class="header">
+    <h1>🏢 Technician Tracker</h1>
+    <p>Σύστημα καταγραφής ολοκληρωμένων PCs</p>
+</div>
+
+<div class="nav-buttons">
+    <a href="/form" style="color: white; padding: 12px; background: #28a745; border-radius: 8px; text-decoration: none; font-weight: bold;">➕ Νέα Εργασία</a>
+    <a href="/dashboard" style="color: white; padding: 12px; background: #007bff; border-radius: 8px; text-decoration: none; font-weight: bold;">📊 Dashboard</a>
+</div>
+
+<div class="qr-container">
+    <h3 style="margin-bottom: 15px; color: #333;">📱 Πρόσβαση στη Φόρμα</h3>
+
+    <div style="margin-bottom: 20px;">
+        <p style="margin-bottom: 10px; font-size: 12px; color: #666;"><strong>Τρόπος 1: QR Code</strong></p>
+        <p style="margin-bottom: 10px; font-size: 11px; color: #666;">Σκανάρετε για άμεση πρόσβαση:</p>
+        <img id="qrImage" src="" alt="QR Code" style="max-width: 200px;">
+    </div>
+
+    <div style="border-top: 1px solid #ddd; padding-top: 15px;">
+        <p style="margin-bottom: 10px; font-size: 12px; color: #666;"><strong>Τρόπος 2: Manual URL</strong></p>
+        <p style="font-size: 12px; color: #333; word-break: break-all; background: #f0f0f0; padding: 10px; border-radius: 6px;">
+            <span id="urlText"></span>
+        </p>
+        <p style="font-size: 11px; color: #999; margin-top: 8px;">
+            👉 Αντιγράψτε και επικολλήστε στο browser του κινητού σας
+        </p>
+    </div>
+</div>
+
+<div style="background: #e7f3ff; padding: 15px; border-radius: 8px; border-left: 4px solid #007bff;">
+    <h3 style="font-size: 14px; color: #004085; margin-bottom: 10px;">ℹ️ Οδηγίες χρήσης:</h3>
+    <ul style="font-size: 13px; color: #004085; padding-left: 20px;">
+        <li>Πατήστε "Νέα Εργασία" για να καταγράψετε ένα νέο PC</li>
+        <li>Συμπληρώστε όλα τα υποχρεωτικά πεδία (*)</li>
+        <li>Πατήστε "Υποβολή" όταν ολοκληρώσετε</li>
+        <li>Δείτε τα στατιστικά σας στο Dashboard</li>
+    </ul>
+</div>
+
+<script>
+    async function loadQRCode() {
+        try {
+            const response = await fetch('/qrcode');
+            const data = await response.json();
+
+            document.getElementById('qrImage').src = data.qr_code;
+            document.getElementById('urlText').textContent = data.url;
+        } catch (error) {
+            console.error('Error loading QR code:', error);
+        }
+    }
+
+    loadQRCode();
+</script>
+{% endblock %}
