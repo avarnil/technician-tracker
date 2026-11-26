@@ -121,19 +121,12 @@ def get_builds_api():
 @app.route('/qrcode')
 def generate_qr():
     try:
-        import socket
+        from flask import request as flask_request
 
-        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        try:
-            s.connect(("8.8.8.8", 80))
-            local_ip = s.getsockname()[0]
-        except Exception:
-            hostname = socket.gethostname()
-            local_ip = socket.gethostbyname(hostname)
-        finally:
-            s.close()
+        host = flask_request.headers.get('X-Forwarded-Host') or flask_request.host
+        scheme = flask_request.headers.get('X-Forwarded-Proto', 'https')
 
-        form_url = f'http://{local_ip}:5000/form'
+        form_url = f'{scheme}://{host}/form'
 
         qr = qrcode.QRCode(version=1, box_size=10, border=5)
         qr.add_data(form_url)
@@ -147,11 +140,10 @@ def generate_qr():
         img_base64 = base64.b64encode(img_io.getvalue()).decode()
         return jsonify({
             'qr_code': f'data:image/png;base64,{img_base64}',
-            'url': form_url,
-            'ip': local_ip
+            'url': form_url
         })
     except Exception as e:
-        return jsonify({'error': str(e), 'url': 'http://localhost:5000/form', 'ip': 'localhost'}), 400
+        return jsonify({'error': str(e), 'url': 'https://web-production-930d5129.up.railway.app/form'}), 400
 
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5000))
